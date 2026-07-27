@@ -1,9 +1,10 @@
 from fastapi import APIRouter
 
-from app.api.v1 import admin, orders, products, users
+from app.api.v1 import admin, categories, orders, products, users
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(users.router, prefix="/users", tags=["users"])
 api_router.include_router(products.router, prefix="/products", tags=["products"])
+api_router.include_router(categories.router, prefix="/categories", tags=["categories"])
 api_router.include_router(orders.router, prefix="/orders", tags=["orders"])
 api_router.include_router(admin.router, prefix="/admin", tags=["admin"])

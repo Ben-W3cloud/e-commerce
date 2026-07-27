@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import APIError
-from app.models.order import Order, OrderItem
+from app.models.order import Order, OrderItem, OrderStatus
 from app.models.product import Product
 from app.models.transaction import Transaction, TransactionStatus
 from app.models.user import User
@@ -76,3 +76,39 @@ class OrderService:
             .order_by(Order.id.desc())
         )
         return list(result.scalars().all())
+
+    @staticmethod
+    async def cancel_order(db: AsyncSession, order_id: int, user_id: int) -> Order | None:
+        result = await db.execute(
+            select(Order)
+            .where(Order.id == order_id, Order.user_id == user_id)
+            .options(selectinload(Order.items))
+        )
+        order = result.scalar_one_or_none()
+        if not order:
+            return None
+
+        if order.status != OrderStatus.PENDING:
+            raise APIError(
+                "invalid_operation",
+                "Only pending orders can be cancelled",
+                status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Restore stock quantities
+        for item in order.items:
+            product_result = await db.execute(select(Product).where(Product.id == item.product_id))
+            product = product_result.scalar_one_or_none()
+            if product:
+                product.stock_quantity += item.quantity
+
+        # Update order status
+        order.status = OrderStatus.CANCELLED
+
+        # Update transaction status if exists
+        if order.transaction:
+            order.transaction.status = TransactionStatus.FAILED
+
+        await db.commit()
+        await db.refresh(order)
+        return order

@@ -82,3 +82,15 @@ class ProductService:
             raise APIError("not_found", "Product not found", status.HTTP_404_NOT_FOUND)
         await db.delete(product)
         await db.commit()
+
+    @staticmethod
+    async def get_low_stock_products(db: AsyncSession, limit: int = 20, offset: int = 0) -> list[Product]:
+        stmt = (
+            select(Product)
+            .where(Product.stock_quantity <= Product.low_stock_threshold)
+            .order_by(Product.stock_quantity.asc())
+            .limit(limit)
+            .offset(offset)
+        )
+        result = await db.execute(stmt)
+        return list(result.scalars().all())

@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
+from app.models.order import OrderStatus
 from app.models.transaction import TransactionStatus
 from app.schemas.common import ORMModel
 
@@ -26,5 +27,6 @@ class OrderRead(ORMModel):
     id: int
     user_id: int
     total_amount: Decimal
+    status: OrderStatus
     items: list[OrderItemRead]
     transaction_status: TransactionStatus
