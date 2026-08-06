@@ -10,6 +10,9 @@ from app.core.exceptions import APIError
 app = FastAPI(title=settings.app_name)
 app.include_router(api_router)
 
+@app.get("/",tags=["home"])
+def home():
+    return {"FAST-API" : "ECOMMERCE BACKEND"}
 
 @app.get("/health", tags=["health"])
 async def healthcheck() -> dict[str, str]:

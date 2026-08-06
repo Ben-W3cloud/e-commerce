@@ -107,3 +107,5 @@ pip-delete-this-directory.txt
 coverage.xml
 *.cover
 .hypothesis/
+
+.env
